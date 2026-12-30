@@ -192,6 +192,19 @@ export interface EditorHandle {
   configure: (options: Partial<WindowOptions>) => void
 }
 
+/** A line ends with LF here, and with nothing else.
+ *
+ *  The core has turned the file's own endings into that one and remembers what
+ *  they were. What is left of a CR in the text is a character somebody has in
+ *  the middle of a line, and an editor left to its own reading takes it for the
+ *  end of one: the tab was changed before anybody typed, and a save wrote LF in
+ *  its place. The clipboard is the one door text comes through without the core,
+ *  and what Windows copies ends its lines with CR LF. */
+const ONE_LINE_ENDING = [
+  EditorState.lineSeparator.of('\n'),
+  EditorView.clipboardInputFilter.of((text) => text.replace(/\r\n?/g, '\n')),
+]
+
 /** Takes a view to a line: the caret at its start and the line in the middle of
  *  the pane. Counted from 1 and held to the document, since whoever named the
  *  line read the note a moment ago at best. */
@@ -256,6 +269,7 @@ export function mountEditor(root: HTMLElement, file: OpenFile | null): EditorHan
         // after the setting changed does not come up with the answer the
         // window started with.
         ...schedaEditor({ host: schedaHost, closeBrackets: options.closeBrackets }),
+        ...ONE_LINE_ENDING,
         listening,
         EditorState.readOnly.of(readOnly),
         // Which file this is. Embedded pictures are resolved relative to it,
