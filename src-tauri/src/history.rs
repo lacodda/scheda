@@ -141,7 +141,7 @@ pub fn of(document: &Path) -> Result<Option<History>, HistoryError> {
     let Some((repository, path)) = repository_of(document)? else {
         return Ok(None);
     };
-    let log = repository.file_log(&path, LIMIT)?;
+    let log = repository.file_log("HEAD", &path, LIMIT)?;
     Ok(Some(History {
         truncated: log.truncated,
         revisions: log
@@ -152,9 +152,9 @@ pub fn of(document: &Path) -> Result<Option<History>, HistoryError> {
                 subject: revision.commit.subject,
                 author: revision.commit.author.name,
                 seconds: revision.commit.author.seconds,
-                path: revision.path,
-                status: revision.status,
-                from: revision.from,
+                path: revision.change.path,
+                status: revision.change.status,
+                from: revision.change.from,
             })
             .collect(),
     }))

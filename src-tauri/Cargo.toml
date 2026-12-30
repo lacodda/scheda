@@ -30,7 +30,7 @@ dirs = "7"
 # platform scheda targets, which is exactly when the line takes a dependency
 # rather than writing its own.
 trash = "5"
-tauri-plugin-dialog = "2.8"
+tauri-plugin-dialog = "2.9"
 tauri-plugin-single-instance = "2.4.4"
 # Watching a folder is one API per platform — ReadDirectoryChangesW, inotify,
 # FSEvents — and each has its own way of coalescing a burst. `notify` is the
@@ -38,8 +38,8 @@ tauri-plugin-single-instance = "2.4.4"
 # debouncer on top is not a convenience: an editor saving a file produces
 # several raw events, and acting on each would ask the same question three
 # times.
-notify = "8"
-notify-debouncer-full = "0.7"
+notify = "9"
+notify-debouncer-full = "0.8"
 # Handing a note to Obsidian means asking the system to open an
 # `obsidian://` URL. The plugin does that through the platform's own opener;
 # the alternative on Windows is `cmd /c start`, which cuts a URL at its first
@@ -63,15 +63,15 @@ tauri-plugin-global-shortcut = "2"
 
 # A note's history in git (ADR 0023): read in process, so nothing is started and
 # no `git` has to be installed. The line's own engine, and the whole job.
-furca-core = "0.10"
+furca-core = "0.21"
 
 # File associations are a Windows-shell concern and nothing else needs them.
 [target.'cfg(windows)'.dependencies]
-windows-registry = "0.100"
+windows-registry = "0.101"
 # windows-registry re-exports `Result` but not the `Error` inside it; this is
 # where that type actually lives, and the version has to track the one the
 # registry crate resolves to.
-windows-result = "0.100"
+windows-result = "0.101"
 windows = { version = "0.62", features = ["Win32_UI_Shell"] }
 
 [dev-dependencies]
@@ -80,7 +80,7 @@ tempfile = "3"
 # The association test drives the real registry, because a mock would prove
 # nothing about the one property that matters.
 [target.'cfg(windows)'.dev-dependencies]
-windows-registry = "0.100"
+windows-registry = "0.101"
 
 [lints.rust]
 # `deny` rather than `forbid`: telling Explorer that associations changed is one
