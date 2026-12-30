@@ -8,6 +8,26 @@ last release, which follow [Conventional Commits](https://www.conventionalcommit
 $ git cliff --unreleased --tag vX.Y.Z --prepend CHANGELOG.md
 ```
 
+## [0.21.0] - 2026-12-30
+
+### Bug Fixes
+- Clear both dependency audits and take dowel 1.5
+- Keep a carriage return that ends no line
+- Keep each line's own ending in a file that mixes them
+
+### Build
+- Take furca-core 0.21, notify 9 and tauri 2.13
+
+### CI
+- Pack the program the setup installs
+
+### Documentation
+- Take the pictures again from v0.20.0
+- Say the build proof holds on macOS and Linux now
+
+### Features
+- Show the opening screen before the scripts arrive
+
 ## [0.20.0] - 2026-11-06
 
 ### Bug Fixes
