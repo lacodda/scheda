@@ -2154,8 +2154,15 @@ body {
    Only ever on a cold start with no file: the whole point of the product is
    that a note is on screen before anything else, so covering that note with a
    picture of the product would hide the one thing worth seeing. The rules are
-   in `src/splash.tsx`; the geometry is dowel's, in the line's proportions. */
+   in `src/splash.ts`; the geometry is dowel's, in the line's proportions.
+
+   The markup is in the page of every launch and shown in one: the core gives a
+   window with nothing to open the address that raises it (`index.html`). */
 .splash {
+  display: none;
+}
+
+.splash--up {
   position: fixed;
   inset: 0;
   z-index: 20;
@@ -2167,6 +2174,18 @@ body {
   background: var(--bg);
   color: var(--text);
   user-select: none;
+  /* Late, and counted from the page rather than from a script. Below a quarter
+     of a second a splash is a flicker: it comes and goes before the eye makes
+     it out, which is more startling than a window that took a moment. Above it
+     a blank window starts to read as a broken one. */
+  visibility: hidden;
+  animation: splash-raise 0s linear 250ms forwards;
+}
+
+@keyframes splash-raise {
+  to {
+    visibility: visible;
+  }
 }
 
 .splash-mark {

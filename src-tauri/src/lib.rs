@@ -584,7 +584,14 @@ fn update_settings(
     patch: settings::SettingsPatch,
 ) -> Result<settings::Settings, CommandError> {
     let key_changed = patch.quick_note_key.is_some();
+    let theme_changed = patch.theme.is_some();
     let updated = settings::modify(|current| current.apply(patch))?;
+    // The window was made preferring the old one, and "follow the system" is
+    // whatever the window prefers. Not worth refusing the change over: the page
+    // draws the theme it was told either way.
+    if theme_changed && let Some(window) = app.get_webview_window("main") {
+        let _ = window.set_theme(updated.theme.of_window());
+    }
     if key_changed {
         quicknote::register(&app, &updated.quick_note_key);
     }
@@ -1575,6 +1582,7 @@ pub fn run() {
             Err(_) => None,
         });
     startup::log("file read", startup::elapsed_ms());
+    let bare = preloaded.is_none();
 
     tauri::Builder::default()
         // First, before anything else registers: a second launch has to hand
@@ -1622,6 +1630,7 @@ pub fn run() {
         .manage(quicknote::Held::default())
         .manage(session::Kept::new())
         .setup(move |app| {
+            open_main_window(app.handle(), bare)?;
             // The folder the launch named waits with the second launches'
             // handovers until the window listens: the shell that shows it
             // loads after the first frame.
@@ -1707,6 +1716,26 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("scheda failed to start");
+}
+
+/// Makes the window the configuration describes.
+///
+/// Made here for what the configuration cannot know and the page has to be told
+/// before its first line runs. Whether there is a text on its way: a window
+/// with nothing to open is given the address that shows the opening screen, and
+/// a window with a file has no address that could (ADR 0024). And the theme
+/// somebody chose, which the page itself learns only after the text is up: the
+/// webview prefers it from the start, so nothing is drawn in the other one.
+fn open_main_window(app: &tauri::AppHandle, bare: bool) -> tauri::Result<()> {
+    let mut window = app.config().app.windows[0].clone();
+    if bare {
+        window.url = tauri::WebviewUrl::App("index.html#bare".into());
+    }
+    window.theme = settings::load()
+        .ok()
+        .and_then(|settings| settings.theme.of_window());
+    tauri::WebviewWindowBuilder::from_config(app, &window)?.build()?;
+    Ok(())
 }
 
 /// The event a second launch uses to hand its file or folder to the running

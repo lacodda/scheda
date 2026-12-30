@@ -226,18 +226,11 @@ await page.waitForSelector('.status', { timeout: 10_000 }).catch(() => {
 // The stub above hands over a file, which is the case the splash is forbidden
 // in: scheda paints the note before React is loaded, and covering it with a
 // picture of the product would hide the one thing the ordering exists to
-// deliver. `mountShell` never creates the host on this path, so the check is
-// for the element's absence rather than for it being hidden — a splash that is
-// merely transparent is still a splash that could come back.
-//
-// Measured after the shell has mounted and after the delay it would have
-// waited: asking too early would pass against a splash that simply had not
-// appeared yet, which is the way this promise would rot without anyone
-// noticing.
-await page.waitForTimeout(600)
-const splashed = await page.evaluate(
-  () => document.querySelectorAll('.splash, .splash-host').length,
-)
+// deliver. The page is served with the picture in it, shown to an address this
+// one does not have, and `main.tsx` takes it out before it draws the text — so
+// the check is for the element's absence rather than for it being hidden: a
+// splash that is merely out of sight is still a splash that could come back.
+const splashed = await page.evaluate(() => document.querySelectorAll('.splash').length)
 if (splashed > 0) {
   failures.push('the splash appeared over a file the window was launched with')
 }
@@ -970,7 +963,7 @@ check(
 // tree - centred on the window, the column would cover the tree's right edge.
 const folderPage = await browser.newPage({ viewport: { width: 1000, height: 700 } })
 folderPage.on('pageerror', (error) => failures.push(`uncaught in the folder's window: ${error.message}`))
-await folderPage.addInitScript(() => {
+const launchWithAFolder = () => {
   window.__TAURI_INTERNALS__ = {
     invoke: async (command) => {
       if (command === 'plugin:event|listen') return 0
@@ -1014,7 +1007,8 @@ await folderPage.addInitScript(() => {
       return id
     },
   }
-})
+}
+await folderPage.addInitScript(launchWithAFolder)
 await folderPage.goto(`http://localhost:${port}/`)
 await folderPage.waitForSelector('.recent-folder', { timeout: 10_000 }).catch(() => {
   failures.push("the folder's empty window never appeared")
@@ -1057,6 +1051,86 @@ if (folderWindow.tree && folderWindow.editor) {
 }
 await auditScene("a folder's window", folderPage)
 await folderPage.close()
+
+// ------------------------------------------------------ the opening screen --
+
+// The other launch: nothing to open, in the window the core gives the address
+// that shows the picture. The scripts are held back, which is the moment it is
+// there for and the one a fast machine never shows; what is asked is that it
+// waits its quarter of a second, stands in the middle of the window, and is
+// gone once the window has something of its own to show.
+for (const { address, stub, shows } of [
+  { address: '/#bare', stub: launchWithAFolder, shows: true },
+  // A launch with a file has no such address, so nothing shows in the same
+  // moment, before any script has had a say.
+  { address: '/', stub: launchWithAFile, shows: false },
+]) {
+  const opening = await browser.newPage({ viewport: { width: 1000, height: 700 } })
+  opening.on('pageerror', (error) => failures.push(`uncaught while opening ${address}: ${error.message}`))
+  await opening.addInitScript(stub, LONG_DOCUMENT)
+  let release = () => {}
+  const released = new Promise((resolve) => {
+    release = resolve
+  })
+  await opening.route('**/assets/*.js', async (route) => {
+    await released
+    await route.continue()
+  })
+  await opening.goto(`http://localhost:${port}${address}`, { waitUntil: 'commit' })
+  await opening.waitForSelector('.splash', { state: 'attached', timeout: 10_000 })
+  await opening.waitForFunction(() => document.styleSheets.length > 0)
+
+  // The clock is the animation's own, moved by hand: a check that waited 250ms
+  // on a busy machine would sometimes be measuring the machine.
+  const seen = await opening.evaluate(() => {
+    const splash = document.querySelector('.splash')
+    const at = (time) => {
+      for (const animation of splash.getAnimations()) {
+        animation.pause()
+        animation.currentTime = time
+      }
+      const style = getComputedStyle(splash)
+      return style.display !== 'none' && style.visibility === 'visible'
+    }
+    const early = at(249)
+    const late = at(251)
+    const box = (selector) => {
+      const { left, width, height } = document.querySelector(selector).getBoundingClientRect()
+      return { left, width, height }
+    }
+    return { early, late, whole: box('.splash'), mark: box('.splash-mark'), track: box('.splash-track') }
+  })
+  check(!seen.early, `${address}: the opening screen is up before a quarter of a second has passed`)
+  check(
+    seen.late === shows,
+    `${address}: the opening screen ${seen.late ? 'shows' : 'does not show'} while the scripts are on their way`,
+  )
+  if (shows) {
+    check(
+      seen.whole.width === 1000 && seen.whole.height === 700,
+      `the opening screen is ${seen.whole.width}×${seen.whole.height}px in a window of 1000×700`,
+    )
+    // dowel's proportions: the mark at 56px, the track at 160px, both centred.
+    for (const [what, box, width] of [
+      ['mark', seen.mark, 56],
+      ['track', seen.track, 160],
+    ]) {
+      check(
+        box.width === width && Math.abs(box.left + width / 2 - 500) <= 0.5,
+        `the opening screen's ${what} is ${box.width}px wide at ${box.left}px`,
+      )
+    }
+  }
+
+  release()
+  await opening.waitForSelector('.status', { timeout: 10_000 }).catch(() => {
+    failures.push(`${address}: the shell never came up once the scripts were there`)
+  })
+  await opening
+    .waitForSelector('.splash', { state: 'detached', timeout: 10_000 })
+    .catch(() => failures.push(`${address}: the opening screen never left`))
+  await opening.close()
+}
 
 // The settings carry the controls the webview draws, so they are where a
 // theme that did not reach them shows; no control measured means the probe

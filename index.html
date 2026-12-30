@@ -7,6 +7,52 @@
   </head>
   <body>
     <div id="root"></div>
+    <!--
+      The opening screen, whole and here rather than drawn by a script: it covers
+      the moment before the scripts have arrived, and one picture from first to
+      last has nothing to jump to. It is shown only where the address names it,
+      which the core does for a window with no text to open (`open_main_window`),
+      and only once the window has kept somebody waiting (`.splash` in
+      `styles.css`). `src/splash.ts` takes it down.
+
+      The line of script below is what reads the address. Not `:target`, which
+      says the same with no script at all: the browser looks for its target once
+      the page's own scripts have run, and they are what the picture is for.
+    -->
+    <div id="bare" class="splash" role="status" aria-live="polite">
+      <svg class="splash-mark" width="56" height="56" viewBox="0 0 100 100" aria-hidden="true">
+        <defs>
+          <linearGradient id="splash-mark-pair" gradientUnits="userSpaceOnUse" x1="11" y1="5" x2="89" y2="95">
+            <stop offset="0" stop-color="#D9704A" />
+            <stop offset="1" stop-color="#2FAF8C" />
+          </linearGradient>
+        </defs>
+        <polygon
+          points="50,5 89,27.5 89,72.5 50,95 11,72.5 11,27.5"
+          fill="url(#splash-mark-pair)"
+          stroke="url(#splash-mark-pair)"
+          stroke-width="9"
+          stroke-linejoin="round"
+        />
+        <text
+          x="50"
+          y="66"
+          text-anchor="middle"
+          font-family='"Cascadia Code","JetBrains Mono",Consolas,ui-monospace,monospace'
+          font-weight="800"
+          font-size="46"
+          fill="#F7F8F4"
+        >sc</text>
+      </svg>
+      <div class="splash-name">scheda</div>
+      <div class="splash-tagline">A notepad that knows markdown.</div>
+      <div class="splash-version">v%APP_VERSION%</div>
+      <div class="splash-track"><div class="splash-sweep"></div></div>
+      <p class="splash-status">Opening</p>
+    </div>
+    <script>
+      if (location.hash === '#bare') document.getElementById('bare').classList.add('splash--up')
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

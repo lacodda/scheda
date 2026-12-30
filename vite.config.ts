@@ -8,10 +8,15 @@ import manifest from './package.json' with { type: 'json' }
 
 // Tauri serves the frontend from a fixed port and expects a static build in dist/.
 export default defineConfig({
-  plugins: [react()],
-  define: {
-    __APP_VERSION__: JSON.stringify(manifest.version),
-  },
+  plugins: [
+    react(),
+    // The opening screen is markup in `index.html`, which `define` does not
+    // reach, and it states the version.
+    {
+      name: 'version-in-the-page',
+      transformIndexHtml: (html) => html.replaceAll('%APP_VERSION%', manifest.version),
+    },
+  ],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     // The editor package from its source rather than its build: its manifest

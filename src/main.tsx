@@ -9,6 +9,7 @@
 import { overlayScrollbars } from 'dowel-ui'
 import { reportFirstPaint, takePreloaded, type OpenFile } from './core'
 import { mountEditor } from './editor/mount'
+import { lowerSplash } from './splash'
 import './scrollbar.css'
 import './styles.css'
 
@@ -38,6 +39,9 @@ async function start() {
     // an editor.
   }
 
+  // Not on this page, whatever the address says: there is a text to show.
+  if (file !== null) lowerSplash()
+
   const editor = mountEditor(root, file)
 
   // requestAnimationFrame fires before the paint; the timing we want is after
@@ -56,9 +60,7 @@ async function start() {
     const { mountShell } = await import('./shell')
     // Whether anything was handed over is known here and nowhere later: the
     // editor will have a tab either way, and a blank tab a person typed into
-    // looks exactly like a blank tab the launcher produced. A splash decided
-    // downstream would therefore have to guess, and the one thing it must
-    // never do is appear over a file (see `src/splash.tsx`).
+    // looks exactly like a blank tab the launcher produced.
     mountShell(editor, { launchedWith: file?.path ?? null })
   } catch (error) {
     reportFailure('the status bar failed to load', error)
@@ -72,6 +74,8 @@ async function start() {
  *  every click, say — would otherwise stack a row per attempt and push the
  *  editor off the screen, which is a worse bug than the one being reported. */
 function reportFailure(what: string, error: unknown) {
+  // Whatever was to take the opening screen down may be what failed.
+  lowerSplash()
   const message = `${what}: ${error instanceof Error ? error.message : String(error)}`
 
   let banner = root.querySelector<HTMLDivElement>('.failure')

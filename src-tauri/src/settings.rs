@@ -207,6 +207,17 @@ pub enum Theme {
     Dark,
 }
 
+impl Theme {
+    /// What the window is told to prefer: nothing at all, for the system's own.
+    pub fn of_window(self) -> Option<tauri::Theme> {
+        match self {
+            Theme::System => None,
+            Theme::Light => Some(tauri::Theme::Light),
+            Theme::Dark => Some(tauri::Theme::Dark),
+        }
+    }
+}
+
 /// Everything the application remembers.
 ///
 /// Every field has a default, and unknown fields are ignored on read: a

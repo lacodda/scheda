@@ -64,7 +64,7 @@ import { undoRename, type RenameApplied } from './core'
 import { schedaHost, setFollowLink } from './editor/host'
 import { RecentFiles } from './recent'
 import { Mark, ResizeEdges, WindowButtons, useTitleBarGestures } from './titlebar'
-import { Splash, useSlowStart } from './splash'
+import { lowerSplashAfter } from './splash'
 import { TagsPanel } from './tags'
 import { SearchPanel } from './search'
 import { SettingsScreen } from './settings'
@@ -73,9 +73,6 @@ import { applyKeys, ORDER, showKeys, useCommand } from './commands'
 import { useCommandList, type ListedCommand } from './ui/commands'
 import { TabStrip, tabLabel } from './tabstrip'
 import type { EditorHandle, RestoredTab } from './editor/mount'
-
-/** The version the build was made from, for the splash to show. */
-const VERSION = __APP_VERSION__
 
 const LINE_ENDING_LABEL = { lf: 'LF', crlf: 'CRLF', mixed: 'mixed' } as const
 
@@ -494,6 +491,11 @@ function Shell({ editor, launchedWith }: { editor: EditorHandle; launchedWith: s
         setRestored(true)
         sessionBack.settle()
       })
+    // What a window with nothing to open is waiting on: its own state from last
+    // time. All ordinarily instant, and the opening screen never gets to show;
+    // what it covers is a cold disk, a scanner reading the data directory, a
+    // folder of drafts that has grown.
+    void lowerSplashAfter([sessionBack.promise, settingsStore.load()])
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -1304,8 +1306,7 @@ function messageOf(error: unknown): string {
 
 export interface ShellOptions {
   /** The file the window came up with, whether it was asked for or brought
-   *  back from the session — or null for a window that came up with nothing.
-   *  The splash belongs to that last case and to no other (`src/splash.tsx`). */
+   *  back from the session — or null for a window that came up with nothing. */
   launchedWith: string | null
 }
 
@@ -1408,51 +1409,6 @@ export function mountShell(editor: EditorHandle, options: ShellOptions = { launc
       />
     </StrictMode>,
   )
-
-  // The splash gets a host only when the window came up with nothing to open.
-  // Not a hidden one, not one that renders null: the element is never created,
-  // so a launch with a file cannot grow a splash through any later bug. The
-  // cheapest guarantee is the one that has nothing to go wrong.
-  if (options.launchedWith === null) {
-    const splashHost = document.createElement('div')
-    splashHost.className = 'splash-host'
-    root.appendChild(splashHost)
-    createRoot(splashHost).render(
-      <StrictMode>
-        <OpeningScreen />
-      </StrictMode>,
-    )
-  }
-}
-
-/** The splash and the work it is waiting on.
- *
- *  On a bare launch there is no file to read and no vault to walk, so what is
- *  left is the application's own state: the settings, the session and the
- *  drafts from the previous run. All are ordinarily instant, which is the point
- *  — the splash has a delay in front of it and a fast start never reaches it.
- *  What it covers is the slow one: a cold disk, a scanner reading the data
- *  directory, a folder of drafts that has grown. */
-function OpeningScreen() {
-  const [busy, setBusy] = useState(true)
-  const shown = useSlowStart(busy)
-
-  useEffect(() => {
-    let current = true
-    const done = () => {
-      if (current) setBusy(false)
-    }
-    // Settled rather than resolved: a draft folder that cannot be read is a
-    // window that opens empty, not a window that shows a sweeping bar forever.
-    // A splash that outlives its own failure is the blank window it replaced.
-    void Promise.allSettled([restoreDrafts(), loadSession(), settingsStore.load()]).then(done)
-    return () => {
-      current = false
-    }
-  }, [])
-
-  if (!shown) return null
-  return <Splash status="Opening" version={VERSION} />
 }
 
 /** The button that hands this note to Obsidian.

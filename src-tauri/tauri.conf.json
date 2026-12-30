@@ -12,6 +12,7 @@
   "app": {
     "windows": [
       {
+        "create": false,
         "title": "scheda",
         "width": 1000,
         "height": 700,

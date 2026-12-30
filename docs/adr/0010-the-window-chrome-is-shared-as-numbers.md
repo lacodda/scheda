@@ -1,6 +1,6 @@
 # 0010 — The window's chrome is shared as numbers, not as a component
 
-Accepted, 2026-09-21.
+Accepted, 2026-09-21. The opening screen is ADR 0024's since 2026-12-30.
 
 ## Context
 
