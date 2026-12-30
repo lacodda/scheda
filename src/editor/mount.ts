@@ -882,8 +882,8 @@ export function mountEditor(root: HTMLElement, file: OpenFile | null): EditorHan
       const tab = active()
       stash()
       const current = textOf(tab)
-      await saveFile(path, current, tab.shape)
       const previous = tab.path
+      await saveFile(path, current, tab.shape, null, previous)
       tab.path = path
       tab.saved = current
       // The text has a file now, so the draft that stood in for one is done.

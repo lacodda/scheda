@@ -30,9 +30,10 @@ shape.
 The shape has to answer for text that did not exist when it was recorded:
 
 - In an LF file, a new line ends with LF. In a CRLF file, CRLF.
-- In a mixed file, each existing line keeps the ending it had. Lines past the
-  end of the record take the file's *first* ending — there is no correct answer
-  there, and the first one is the least surprising.
+- In a mixed file, each line that was there keeps the ending it had, wherever the
+  lines typed above it have moved it. A line that is new takes the file's
+  *first* ending — there is no correct answer there, and the first one is the
+  least surprising.
 
 ## Encodings other than UTF-8
 
@@ -48,9 +49,13 @@ Not by care. By a test that runs on every build.
 The repository carries a corpus of deliberately awkward files: every
 combination of ending and mark, an empty file, a file that is one newline, a
 file with no line breaks at all, multi-byte characters, significant trailing
-whitespace, a lone carriage return used as content. Three tests run over all of
-them — decode-then-encode in memory, the same through the disk, and the shape
-surviving an edit — and any file that fails one of them fails the build.
+whitespace, a lone carriage return used as content. Every one of them is decoded
+and encoded back, sent through the disk, edited at each of its lines, and opened
+and saved in the window's own editor. A file that fails any of these fails the
+build.
+
+Before a release the same is done to a real vault, on a copy: every note is
+opened in the window, typed in, put back and saved, and the bytes are compared.
 
 The corpus only grows. Every defect found in the wild gets a file, so the same
 defect cannot come back.

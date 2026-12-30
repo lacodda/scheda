@@ -45,14 +45,18 @@ export function openFile(path: string): Promise<OpenFile> {
  *  With `expected`, the core writes only while the file still holds that text,
  *  and answers false otherwise: autosave passes what the tab last saw on disk,
  *  so a timer can never be what overwrites another program's change. A save the
- *  person asked for passes nothing and is always written. */
+ *  person asked for passes nothing and is always written.
+ *
+ *  `source` is the file the tab was read from, when it is saved under another
+ *  name: which ending each line of a mixed file had is read there. */
 export function saveFile(
   path: string,
   text: string,
   shape: DocumentShape,
   expected: string | null = null,
+  source: string | null = null,
 ): Promise<boolean> {
-  return invoke<boolean>('save_file', { path, text, shape, expected })
+  return invoke<boolean>('save_file', { path, text, shape, expected, source })
 }
 
 /** Reads a file again, for a tab whose file was written by somebody else.

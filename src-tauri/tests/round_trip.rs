@@ -65,6 +65,88 @@ fn corpus_round_trips_through_the_disk() {
     }
 }
 
+/// A line put in anywhere changes nothing about the lines that were there: not
+/// their text and not one of their endings, whatever mixture the file holds.
+/// And a second save of the same tab, whose shape is as old as the opening,
+/// does no worse than the first.
+#[test]
+fn a_line_typed_anywhere_leaves_every_other_line_its_bytes() {
+    let scratch = tempfile::tempdir().expect("no temp dir");
+    let copy = scratch.path().join("note.md");
+
+    for path in corpus_files() {
+        let original = std::fs::read(&path).expect("unreadable corpus file");
+        let opened = document::decode(&original).expect("cannot decode");
+        let lines = original.split_inclusive(|byte| *byte == b'\n').count();
+        for at in 0..=lines {
+            std::fs::write(&copy, &original).expect("cannot write the copy");
+            let mut text: Vec<String> = opened.text.split('\n').map(str::to_owned).collect();
+            for typed in ["typed once", "typed again"] {
+                text.insert(at.min(text.len()), typed.to_owned());
+                document::save(&copy, &copy, &text.join("\n"), &opened.shape).expect("cannot save");
+            }
+
+            // The mark is the file's own, whichever line comes first now.
+            let written = std::fs::read(&copy).expect("cannot re-read the copy");
+            let marked = written.strip_prefix(b"\xEF\xBB\xBF");
+            let mut kept = Vec::from(&written[..written.len() - marked.unwrap_or(&written).len()]);
+            for line in marked
+                .unwrap_or(&written)
+                .split_inclusive(|byte| *byte == b'\n')
+            {
+                if !line.starts_with(b"typed ") {
+                    kept.extend_from_slice(line);
+                }
+            }
+            // A line typed after the last one gives that one a break it did
+            // not have.
+            assert!(
+                kept == original
+                    || kept.strip_suffix(b"\n").is_some_and(|k| {
+                        k == original || k.strip_suffix(b"\r") == Some(&original[..])
+                    }),
+                "{}: a line typed at {at} changed another",
+                path.display()
+            );
+        }
+    }
+}
+
+/// The one line with another ending is taken out and saved, and the file has one
+/// ending from then on. What the tab remembers of the old mixture is over.
+#[test]
+fn a_file_no_longer_mixed_stays_so() {
+    let scratch = tempfile::tempdir().expect("no temp dir");
+    let note = scratch.path().join("note.md");
+    std::fs::write(&note, b"one\r\ntwo\nthree\r\nfour\r\n").expect("cannot write");
+    let opened = document::read(&note).expect("cannot read");
+
+    for text in ["one\nthree\nfour\n", "one\nthree\nfour, typed\n"] {
+        document::save(&note, &note, text, &opened.shape).expect("cannot save");
+        assert_eq!(
+            std::fs::read(&note).expect("cannot read back"),
+            text.replace('\n', "\r\n").as_bytes()
+        );
+    }
+}
+
+/// Saved under another name, a mixed file goes by the file it was read from:
+/// there is nothing at the new path to go by.
+#[test]
+fn a_mixed_file_keeps_its_endings_under_a_new_name() {
+    let scratch = tempfile::tempdir().expect("no temp dir");
+    let (old, new) = (scratch.path().join("old.md"), scratch.path().join("new.md"));
+    std::fs::write(&old, b"one\r\ntwo\nthree\r\nfour\n").expect("cannot write");
+    let opened = document::read(&old).expect("cannot read");
+
+    let text = opened.text.replace("two", "typed\ntwo");
+    document::save(&new, &old, &text, &opened.shape).expect("cannot save");
+    assert_eq!(
+        std::fs::read(&new).expect("cannot read back"),
+        b"one\r\ntyped\r\ntwo\nthree\r\nfour\n"
+    );
+}
+
 /// An edit in the middle of a file changes that text and nothing else: the
 /// endings, the BOM and the trailing newline all come back as they were.
 #[test]

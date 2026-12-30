@@ -254,6 +254,7 @@ fn save_file(
     text: String,
     shape: DocumentShape,
     expected: Option<String>,
+    source: Option<String>,
 ) -> Result<bool, CommandError> {
     let path = PathBuf::from(path);
     if let Some(expected) = expected {
@@ -264,7 +265,8 @@ fn save_file(
             _ => return Ok(false),
         }
     }
-    document::write(&path, &text, &shape)?;
+    let source = source.map_or_else(|| path.clone(), PathBuf::from);
+    document::save(&path, &source, &text, &shape)?;
     // Told now rather than left to the watcher, so a panel asked the moment the
     // save returns is not answered from the note as it was before it.
     notes.changed(&[path]);

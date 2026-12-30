@@ -62,6 +62,13 @@ describe('a file that was opened and saved', () => {
     expect(written()).toBe('typed one\rstill one\ntwo\n')
   })
 
+  // Where each line's own ending is found when the new path has nothing yet.
+  it('says which file it was read from when it is saved under another name', async () => {
+    const editor = mount('one\ntwo\n')
+    await editor.saveAs('/other.md')
+    expect(vi.mocked(core.saveFile).mock.lastCall).toEqual(['/other.md', 'one\ntwo\n', expect.anything(), null, '/note.md'])
+  })
+
   // The clipboard is where the other convention arrives from: what Windows
   // copies ends its lines with CR LF, and pasted as it came it would leave a
   // carriage return at the end of every line.

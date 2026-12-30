@@ -169,12 +169,65 @@ pub fn encode(text: &str, shape: &DocumentShape) -> Vec<u8> {
     out
 }
 
+/// The endings of `text`, an edit of `before` whose own were `recorded`.
+///
+/// The record goes by the number of a line, and one line typed near the top
+/// moves the number of every line under it. So the lines are matched first, and
+/// one that was there keeps its ending wherever it is now. Within a change they
+/// are matched from its end: a line split in two leaves its ending where the
+/// line ended, and the break that was typed is the new one. A new line takes the
+/// file's first ending, as in [`encode`].
+fn carried(before: &str, recorded: &[LineEnding], text: &str) -> Vec<LineEnding> {
+    let was: Vec<&str> = before.split('\n').collect();
+    let is: Vec<&str> = text.split('\n').collect();
+    let first = recorded.first().copied().unwrap_or(LineEnding::Lf);
+    // The last piece is what follows the last break, and has no ending.
+    let mut endings = vec![first; is.len() - 1];
+    for change in similar::capture_diff_slices(similar::Algorithm::Histogram, &was, &is) {
+        let (_, from, to) = change.as_tag_tuple();
+        for back in 1..=from.len().min(to.len()) {
+            if let Some(ending) = recorded.get(from.end - back)
+                && let Some(kept) = endings.get_mut(to.end - back)
+            {
+                *kept = *ending;
+            }
+        }
+    }
+    endings
+}
+
+/// Writes a tab's text to `path`, a tab that was read from `source`.
+///
+/// The shape is the one the file was read with, and a tab lives through many
+/// edits and saves after that. For a file with one ending it stays true. For a
+/// mixed one it is a list with a place for every line there was, so it is taken
+/// anew from the file as it stands, which holds the text of the last save - and
+/// may have one ending by now, the line with the other having been taken out.
+pub fn save(
+    path: &Path,
+    source: &Path,
+    text: &str,
+    shape: &DocumentShape,
+) -> Result<(), DocumentError> {
+    if shape.mixed_endings.is_some()
+        && let Ok(on_disk) = read(source)
+    {
+        let mut shape = on_disk.shape;
+        shape.mixed_endings = shape
+            .mixed_endings
+            .map(|recorded| carried(&on_disk.text, &recorded, text));
+        return write(path, text, &shape);
+    }
+    write(path, text, shape)
+}
+
 /// Reads a file from disk into a document.
 pub fn read(path: &Path) -> Result<Document, DocumentError> {
     decode(&std::fs::read(path)?)
 }
 
-/// Writes edited text back to disk in the shape the file was read with.
+/// Writes text to disk in a shape that is of this very text, or of a file with
+/// one ending. What a person typed goes through [`save`].
 pub fn write(path: &Path, text: &str, shape: &DocumentShape) -> Result<(), DocumentError> {
     std::fs::write(path, encode(text, shape))?;
     Ok(())
