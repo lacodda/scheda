@@ -45,8 +45,8 @@ This is the only case scheda asks about, and it is the one case where either
 answer loses somebody's writing:
 
 - **Load theirs** — the tab takes what is on disk. What you had typed is gone.
-- **Keep mine** — what is on screen stays, and it overwrites the file when you
-  save.
+- **Keep mine** — what is on screen stays, unsaved, and it overwrites the file
+  when you save. The tab keeps its dot until then, and closing it still asks.
 
 You are not asked again about that same change. The question is about a conflict
 you have already answered.

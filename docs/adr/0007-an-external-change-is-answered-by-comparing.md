@@ -4,7 +4,8 @@ Date: 2026-09-17
 
 ## Status
 
-Accepted. Follows from [ADR 0002](0002-the-text-is-the-truth.md).
+Accepted. Follows from [ADR 0002](0002-the-text-is-the-truth.md). What keeping
+your own version does was amended on 2026-12-31, at the end.
 
 ## Context
 
@@ -66,3 +67,19 @@ forty notes into a window with two tabs open costs at most two reads.
 and the file now matches it exactly, somebody else has typed the same thing or
 saved our text for us. Either way there is nothing unsaved, and saying otherwise
 would be the window disagreeing with the disk about the disk.
+
+## Amended, 2026-12-31: a version kept is not a version saved
+
+Keeping yours marked the text on the screen as saved. The question did not come
+back, and the reasoning above about what the flag "actually records" was wrong
+about who else reads it: closing a tab and closing the window ask about unsaved
+changes, and both believed it. A person who chose to keep their version, and
+closed the window before saving, lost it without a word - the one outcome this
+decision exists to prevent. With autosave on, the next thing typed was refused
+as a conflict and asked about again.
+
+So the tab takes the file as it is now for what it last saw on disk, and stays
+unsaved. The same change is still not asked about twice: nothing has changed
+since. A save writes over it, as the button says, and so does autosave, which
+finds on the disk exactly what it expects there. "In step without being written"
+is left with one meaning, the file and the screen holding the same text.

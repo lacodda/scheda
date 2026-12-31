@@ -145,6 +145,11 @@ export interface EditorHandle {
   /** Marks the text on screen as being what is on disk, without writing
    *  anything. For the person who looked at both versions and kept theirs: the
    *  file will be overwritten when they save, and until then the window must
+  /** Keeps what is on screen over what the file holds now, for the person who
+   *  looked at both. The change is answered: the next save, autosave's own
+   *  included, writes over it. Until then the text on screen is on no disk, and
+   *  the tab goes on saying so. */
+  keepMine: (id: number) => Promise<void>
    *  stop asking about a change they have already answered. */
   acceptAsSaved: (id: number, text: string) => void
   /** Shows a tab: in the pane that already has it, or in the focused one. */
@@ -804,6 +809,16 @@ export function mountEditor(root: HTMLElement, file: OpenFile | null): EditorHan
     select(id) {
       const tab = tabById(id)
       if (tab) show(tab)
+    async keepMine(id) {
+      const tab = tabById(id)
+      if (!tab || tab.path === null) return
+      // Theirs is what the tab has now seen on disk. The unsaved changes are
+      // measured from it, and it is what autosave expects to find there.
+      tab.saved = (await rereadFile(tab.path)).text
+      notify()
+      scheduleAutosave(tab)
+    },
+
     },
 
     close(id, force = false) {

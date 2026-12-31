@@ -130,18 +130,40 @@ describe('a file written from outside', () => {
 })
 
 describe('keeping your own version', () => {
-  it('stops the tab being dirty without writing anything', () => {
-    // The person looked at both versions and kept theirs. Theirs is on screen,
-    // and it wins when they save — but the window must stop asking about a
-    // change they have already answered.
+  beforeEach(() => {
+    document.body.innerHTML = ''
+    vi.clearAllMocks()
+  })
+
+  it('writes nothing, and goes on saying that the text is not saved', async () => {
+    // The person looked at both versions and kept their own. It is on the screen
+    // and nowhere else until it is saved: a tab that called itself saved would
+    // close without a question and take it along.
     const editor = mount(file('/vault/note.md', 'as opened\n'))
     type(editor, 'mine')
     const text = editor.view.state.doc.toString()
 
-    editor.acceptAsSaved(editor.active().id, text)
-    expect(editor.isDirty()).toBe(false)
+    await editor.keepMine(editor.active().id)
     expect(core.saveFile).not.toHaveBeenCalled()
     expect(editor.view.state.doc.toString()).toBe(text)
+    expect(editor.isDirty()).toBe(true)
+    expect(editor.close(editor.active().id)).toBe(false)
+  })
+
+  it('is what autosave writes over the other version, without asking again', async () => {
+    const editor = mount(file('/vault/note.md', 'as opened\n'))
+    editor.configure({ autosave: true })
+    const refused = vi.fn()
+    editor.onAutosaveRefused(refused)
+    type(editor, 'mine')
+    await editor.keepMine(editor.active().id)
+
+    vi.mocked(core.saveFile).mockResolvedValue(true)
+    await editor.flushAutosave()
+    // Over the text the person was asked about, and over no later one.
+    expect(vi.mocked(core.saveFile).mock.calls[0]![3]).toBe('from disk\n')
+    expect(refused).not.toHaveBeenCalled()
+    expect(editor.isDirty()).toBe(false)
   })
 })
 

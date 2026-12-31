@@ -466,7 +466,9 @@ function Shell({ editor, launchedWith }: { editor: EditorHandle; launchedWith: s
         // must not happen is being asked about this same change again — the
         // person has answered, and a dialog that returns is a dialog that
         // trained them to click it away.
-        editor.acceptAsSaved(tab.id, onScreen)
+        await editor.keepMine(tab.id).catch(() => {
+          // The file changed and then went; the watcher says so on its own.
+        })
       }
     },
     [editor],
