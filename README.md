@@ -55,13 +55,15 @@ irm https://raw.githubusercontent.com/lacodda/scheda/main/tools/install.ps1 | ie
 curl -fsSL https://raw.githubusercontent.com/lacodda/scheda/main/tools/install.sh | sh   # macOS (Apple silicon), Linux
 ```
 
-The same command updates an installed scheda. It installs for your account
-only, needs no administrator, and offers scheda as a handler for markdown - it
-appears under *Open with*, and making it the default stays your choice.
+It installs for your account only, needs no administrator, and offers scheda as
+a handler for markdown - it appears under *Open with*, and making it the default
+stays your choice. When a newer version is out, its number appears at the end of
+the status line, with what it brings behind it; the same command installs it.
+That takes one question a day to github.com, which the settings can turn off.
 
 ## Status
 
-v0.21.0. Everything above works on Windows, where every release is run live
+v0.22.0. Everything above works on Windows, where every release is run live
 before it ships; the macOS and Linux builds come out of the same CI. What scheda
 keeps is in frozen, numbered formats, and each release is checked against a
 5000-note vault, byte for byte. [CHANGELOG](https://github.com/lacodda/scheda/blob/main/CHANGELOG.md).
