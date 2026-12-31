@@ -123,8 +123,10 @@ step('Install the older one')
 execFileSync(older, ['/S'], { stdio: 'inherit' })
 // The window is driven through the engine's own debugging port. By the
 // registry, because the scheda the installer starts takes no environment of ours.
+// The machine's half and not the user's: a runner's programs are elevated, and
+// the engine does not let the user's settings reach an elevated program.
 execFileSync('reg', [
-  'add', 'HKCU\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments',
+  'add', 'HKLM\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments',
   '/v', 'scheda.exe', '/t', 'REG_SZ', '/d', `--remote-debugging-port=${DEBUGGING_PORT}`, '/f',
 ])
 
@@ -159,6 +161,13 @@ async function connect() {
 
 const text = (selector) => page.locator(selector).first().textContent()
 const tab = (name) => page.locator('.tab', { hasText: name }).first()
+
+/** What the programs of these names were started with, one to a line. */
+function commandLines(names) {
+  const filter = names.map((name) => `Name='${name}'`).join(' or ')
+  const list = `Get-CimInstance Win32_Process -Filter "${filter}" | ForEach-Object CommandLine`
+  return execFileSync('powershell', ['-NoProfile', '-Command', list]).toString()
+}
 
 /** Asks for what is out again, through the settings, and opens the offer. */
 async function offer(version) {
@@ -220,17 +229,13 @@ try {
   await until('the note is open as it was left', async () => (await text('.cm-content')).startsWith('typed as opened'))
   must((await page.locator('.status-update').count()) === 0, 'and nothing newer is offered')
 
-  const running = execFileSync('powershell', [
-    '-NoProfile',
-    '-Command',
-    `Get-CimInstance Win32_Process -Filter "Name='scheda.exe'" | ForEach-Object CommandLine`,
-  ]).toString()
-  must(!running.includes('note.md'), 'it was not started with what the older one was started with')
+  must(!commandLines(['scheda.exe']).includes('note.md'), 'it was not started with what the older one was started with')
   must(readdirSync(join(process.env.APPDATA, 'scheda', 'waiting')).length === 0, 'nobody is left waiting')
   step('Done')
 } catch (error) {
   console.error(error)
   console.error(`asked of the releases: ${JSON.stringify(asked)}`)
+  console.error(commandLines(['scheda.exe', 'msedgewebview2.exe']))
   await page?.screenshot({ path: 'update-failed.png', timeout: 5000 }).catch(() => {})
   process.exitCode = 1
 } finally {
