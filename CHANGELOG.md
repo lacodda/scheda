@@ -8,6 +8,22 @@ last release, which follow [Conventional Commits](https://www.conventionalcommit
 $ git cliff --unreleased --tag vX.Y.Z --prepend CHANGELOG.md
 ```
 
+## [0.22.0] - 2026-12-31
+
+### Bug Fixes
+- Keep edits unsaved after keeping them over another program's
+
+### Documentation
+- Name v0.22.0 and say how scheda learns of a newer one
+
+### Features
+- Say when a newer scheda is out and install it on a press
+
+### Testing
+- Draw the update and hold it to the window
+- Open the window's debugging port for an elevated run
+- Rehearse the channels and a copy unpacked apart
+
 ## [0.21.0] - 2026-12-30
 
 ### Bug Fixes

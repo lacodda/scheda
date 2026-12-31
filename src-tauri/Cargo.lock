@@ -4093,7 +4093,7 @@ checksum = "9d6a5ee0111f29595ffb95fc780133e0761a4482075b081b45b35a75aa526078"
 
 [[package]]
 name = "scheda"
-version = "0.21.0"
+version = "0.22.0"
 dependencies = [
  "dirs",
  "furca-core",
