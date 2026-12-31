@@ -366,6 +366,50 @@ describe('autosave', () => {
   })
 })
 
+describe('saving everything before an update', () => {
+  beforeEach(() => {
+    document.body.innerHTML = ''
+    disk.clear()
+    vi.clearAllMocks()
+  })
+
+  it('writes the named files, in front or not, whether autosave is on or off', async () => {
+    disk.set('/a.md', 'a\n')
+    disk.set('/b.md', 'b\n')
+    const editor = mount(file('/a.md', 'a\n'))
+    type(editor, 'one')
+    editor.adopt(file('/b.md', 'b\n'))
+    type(editor, 'two')
+    editor.openBlank()
+    type(editor, 'a draft is not a file')
+
+    expect(await editor.saveAll()).toEqual([])
+    expect([disk.get('/a.md'), disk.get('/b.md')]).toEqual(['a\none', 'b\ntwo'])
+    expect(core.saveFile).toHaveBeenCalledTimes(2)
+  })
+
+  it('answers the ones it could not write, and leaves them as they were', async () => {
+    disk.set('/a.md', 'a\n')
+    disk.set('/b.md', 'b\n')
+    disk.set('/c.md', 'c\n')
+    const editor = mount(file('/a.md', 'a\n'))
+    type(editor, 'mine')
+    editor.adopt(file('/b.md', 'b\n'))
+    type(editor, 'mine')
+    editor.adopt(file('/c.md', 'c\n'))
+    type(editor, 'mine')
+    // Written by another program, and gone to the bin.
+    disk.set('/a.md', 'theirs\n')
+    editor.orphan('/b.md')
+
+    const left = await editor.saveAll()
+    expect(left.map((tab) => tab.path)).toEqual(['/a.md', '/b.md'])
+    expect(disk.get('/a.md')).toBe('theirs\n')
+    expect(disk.get('/b.md')).toBe('b\n')
+    expect(disk.get('/c.md')).toBe('c\nmine')
+  })
+})
+
 describe('window options', () => {
   beforeEach(() => {
     document.body.innerHTML = ''

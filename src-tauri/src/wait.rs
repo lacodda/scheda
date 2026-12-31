@@ -70,6 +70,9 @@ fn directory() -> io::Result<PathBuf> {
 /// second.
 const POLL: Duration = Duration::from_millis(200);
 
+/// How long every waiter needs to notice that it was let go, and to end.
+pub const TO_NOTICE: Duration = Duration::from_millis(500);
+
 /// A waiting process gives up after this long.
 ///
 /// Not a timeout on how long someone may take to write — they may take an hour.
@@ -196,14 +199,26 @@ pub fn is_awaited(document: &Path) -> bool {
 /// document, the directory is scheda's own, and a file in it is removed only
 /// when its name starts with the prefix this function derived.
 pub fn release(document: &Path) -> io::Result<usize> {
-    let directory = directory()?;
-    let prefix = prefix_for(document);
+    release_in(&directory()?, &prefix_for(document))
+}
+
+/// Releases every process waiting on anything: the window's last act before an
+/// installer ends every scheda there is, the waiting ones among them. A waiter
+/// that is ended tells its caller that the editor failed, and git throws the
+/// message away; one that is let go returns, and the file is what was saved.
+pub fn release_all() -> usize {
+    directory()
+        .and_then(|directory| release_in(&directory, ""))
+        .unwrap_or_default()
+}
+
+fn release_in(directory: &Path, prefix: &str) -> io::Result<usize> {
     let mut released = 0;
-    for entry in std::fs::read_dir(&directory)? {
+    for entry in std::fs::read_dir(directory)? {
         let Ok(entry) = entry else { continue };
         let name = entry.file_name();
         let Some(name) = name.to_str() else { continue };
-        if !name.starts_with(&prefix) {
+        if !name.starts_with(prefix) {
             continue;
         }
         // A sentinel already gone is the outcome we wanted, not a failure: the

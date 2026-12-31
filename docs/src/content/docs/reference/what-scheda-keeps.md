@@ -22,6 +22,8 @@ one does not, because what is in it describes one machine's disk.
 | `settings.json` | configuration | 2 | The [settings](/scheda/reference/settings/). Indented, and meant to be edited by hand. |
 | `session.json` | configuration | 2 | The tabs and panes the window had open, and the folder it had open - see [the session](/scheda/reference/tabs-and-panes/). |
 | `index/<name>.json` | local data | 1 | One per vault: its notes, links, tags, front matter, a hash of every note and the notes that went away. `<name>` is the first sixteen hex digits of the SHA-256 of the vault's path. |
+| `updates.json` | local data | 1 | The channel you follow, whether to look for a new version by itself, when the releases were last asked, and what they answered. |
+| `before-alpha-<version>/` | configuration | - | A copy of the settings, the session and the drafts, made before the first early build replaced a finished version. See [early builds](/scheda/guides/update-or-go-back/#try-early-builds). |
 | `drafts/<key>.md` | configuration | - | The text of a [draft with no file](/scheda/reference/files/), as it was typed, in UTF-8. |
 | `waiting/` | configuration | - | Empty files that a `scheda --wait` is watching; each goes when its tab closes. See [the command line](/scheda/reference/the-command-line/). |
 
@@ -98,7 +100,9 @@ over them:
 - the settings are applied as read, and a change you make applies to the window
   but is not saved - the settings screen says so at the top;
 - the session is read and not saved;
-- each vault's index is built afresh, in memory, for that run.
+- each vault's index is built afresh, in memory, for that run;
+- what is known of updates is read, and neither a change of the channel nor what
+  the releases answer is kept.
 
 Coming back to the newer release, every file is as it was left.
 
@@ -116,6 +120,7 @@ Any of these can be deleted while scheda is closed.
 | `settings.json` | Every setting is back to its default. |
 | `session.json` | The next launch opens an empty window. |
 | `index/` | The next vault opened is read in full once - a second or so for a few thousand notes, longer the first time after a restart. |
+| `updates.json` | scheda is on the stable channel and looks for a new version once a day. |
 | `drafts/` | The drafts are gone. This is the one folder that holds text you typed. |
 | `waiting/` | Any program waiting on `scheda --wait` stops waiting at once. |
 | `*.0.json` | Nothing; they are copies kept in case a migration went wrong. |

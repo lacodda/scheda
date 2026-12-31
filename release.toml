@@ -40,6 +40,11 @@ assets = [
     "scheda_{version}_aarch64.app.tar.gz",
     "scheda_{version}_amd64.AppImage",
     "lacodda-scheda-editor-{version}.tgz",
+    # What an installed scheda reads to learn that a newer one is out (ADR 0025):
+    # latest.json of this release is made by release.yml, and channels.json, which
+    # says what each channel offers, by the release engine.
+    "latest.json",
+    "channels.json",
 ]
 
 # scheda is installed for the owner from the release by the scripts in tools/, and

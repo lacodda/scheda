@@ -15,6 +15,7 @@ use super::{Found, Kind, parse, render};
 use crate::index::{self, LinkAt, Note, Snapshot, TagAt, Tombstone};
 use crate::session::{self, Session, SessionTab};
 use crate::settings::{self, Settings, Theme};
+use crate::updates::{self, Channel, Updates};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -131,9 +132,20 @@ fn index() -> Snapshot {
     }
 }
 
+fn updates() -> Updates {
+    Updates {
+        channel: Some(Channel::Alpha),
+        daily: false,
+        tried: Some(1_760_000_100),
+        answered: Some(1_760_000_000),
+        newest: Some("2.0.0-alpha.3".into()),
+    }
+}
+
 /// Every kind of file, with the value its samples say.
-fn kinds() -> [(&'static Kind, &'static str); 3] {
+fn kinds() -> [(&'static Kind, &'static str); 4] {
     [
+        (&updates::FORMAT, "updates"),
         (&settings::FORMAT, "settings"),
         (&session::FORMAT, "session"),
         (&index::FORMAT, "index"),
@@ -171,6 +183,7 @@ fn every_older_sample_reads_as_the_newest() {
     reads_as(&settings::FORMAT, "settings", &settings());
     reads_as(&session::FORMAT, "session", &session());
     reads_as(&index::FORMAT, "index", &index());
+    reads_as(&updates::FORMAT, "updates", &updates());
 }
 
 #[test]
@@ -178,6 +191,7 @@ fn the_writer_writes_the_newest_sample() {
     writes_as(&settings::FORMAT, "settings", &settings());
     writes_as(&session::FORMAT, "session", &session());
     writes_as(&index::FORMAT, "index", &index());
+    writes_as(&updates::FORMAT, "updates", &updates());
 }
 
 #[test]
@@ -259,6 +273,7 @@ fn the_reference_page_gives_the_format_each_file_is_written_in() {
         (&settings::FORMAT, "`settings.json`"),
         (&session::FORMAT, "`session.json`"),
         (&index::FORMAT, "`index/<name>.json`"),
+        (&updates::FORMAT, "`updates.json`"),
     ] {
         let row = page
             .lines()

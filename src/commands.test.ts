@@ -73,6 +73,8 @@ const SHIPPED = [
   'file.openFolder', 'file.closeFolder',
   // 0.20
   'panel.history',
+  // 0.22
+  'update.check',
 ]
 
 describe('the ids of the commands', () => {

@@ -143,15 +143,13 @@ export interface EditorHandle {
    *  come back with different line endings. */
   reload: (id: number) => Promise<void>
   /** Marks the text on screen as being what is on disk, without writing
-   *  anything. For the person who looked at both versions and kept theirs: the
-   *  file will be overwritten when they save, and until then the window must
+   *  anything: somebody else wrote the same thing. */
+  acceptAsSaved: (id: number, text: string) => void
   /** Keeps what is on screen over what the file holds now, for the person who
    *  looked at both. The change is answered: the next save, autosave's own
    *  included, writes over it. Until then the text on screen is on no disk, and
    *  the tab goes on saying so. */
   keepMine: (id: number) => Promise<void>
-   *  stop asking about a change they have already answered. */
-  acceptAsSaved: (id: number, text: string) => void
   /** Shows a tab: in the pane that already has it, or in the focused one. */
   select: (id: number) => void
   /** Closes a tab. Returns false when it has unsaved changes and `force` was
@@ -170,6 +168,11 @@ export interface EditorHandle {
   /** Writes every named tab with unsaved changes, if autosave is on, now. For
    *  the window losing focus or closing. Resolves when the writes are done. */
   flushAutosave: () => Promise<void>
+  /** Writes every named tab with unsaved changes, each only over the file it
+   *  last saw, and answers the tabs that stay unsaved: another program wrote
+   *  the file meanwhile, or it is gone. For the moment before an update, when
+   *  the window closes without anybody closing it. */
+  saveAll: () => Promise<readonly Tab[]>
   /** The window is put together and the session is back. A launch that named a
    *  line is taken to it again: moving the editor into the shell loses the
    *  scroller's position, and a session bringing the same file back sets its
@@ -806,9 +809,6 @@ export function mountEditor(root: HTMLElement, file: OpenFile | null): EditorHan
       notify()
     },
 
-    select(id) {
-      const tab = tabById(id)
-      if (tab) show(tab)
     async keepMine(id) {
       const tab = tabById(id)
       if (!tab || tab.path === null) return
@@ -819,6 +819,9 @@ export function mountEditor(root: HTMLElement, file: OpenFile | null): EditorHan
       scheduleAutosave(tab)
     },
 
+    select(id) {
+      const tab = tabById(id)
+      if (tab) show(tab)
     },
 
     close(id, force = false) {
@@ -939,6 +942,25 @@ export function mountEditor(root: HTMLElement, file: OpenFile | null): EditorHan
     async flushAutosave() {
       if (!options.autosave) return
       await Promise.all(tabs.filter((tab) => autosavable(tab) && handle.isDirty(tab.id)).map(autosave))
+    },
+
+    async saveAll() {
+      stash()
+      const unsaved = tabs.filter((tab) => tab.path !== null && handle.isDirty(tab.id))
+      await Promise.all(
+        unsaved.map(async (tab) => {
+          // An autosave of the same tab may be on its way: one file is never
+          // written by two at once.
+          clearTimeout(autosaveTimers.get(tab.id))
+          await autosaving.get(tab.id)
+          if (tab.path === null || tab.readOnly || tab.orphaned) return
+          const text = textOf(tab)
+          const written = await saveFile(tab.path, text, tab.shape, tab.saved).catch(() => false)
+          if (written) tab.saved = text
+        }),
+      )
+      notify()
+      return unsaved.filter((tab) => handle.isDirty(tab.id))
     },
 
     settled() {

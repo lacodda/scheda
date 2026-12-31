@@ -30,6 +30,7 @@ pub mod startup;
 pub mod stored;
 pub mod tags;
 pub mod tree;
+mod updates;
 pub mod vault;
 pub mod wait;
 pub mod watch;
@@ -1487,6 +1488,61 @@ fn obsidian_url(document: String) -> Option<String> {
 /// Called when a tab opened by `scheda --wait` closes. The path is the tab's
 /// own, and `wait::release` turns it into a name in scheda's own directory —
 /// nothing from here becomes a path to delete.
+impl From<updates::Problem> for CommandError {
+    fn from(problem: updates::Problem) -> Self {
+        Self {
+            message: problem.to_string(),
+            read_only: false,
+        }
+    }
+}
+
+/// What is known of a newer scheda, without asking anybody.
+#[tauri::command]
+fn update_standing(app: tauri::AppHandle) -> updates::Standing {
+    updates::standing(&app)
+}
+
+/// Looks for a newer scheda. `asked` is a person pressing the button; without
+/// it the look is the daily one, which happens when a day has passed and says
+/// nothing of a failure.
+#[tauri::command]
+async fn look_for_update(
+    app: tauri::AppHandle,
+    asked: bool,
+) -> Result<updates::Standing, CommandError> {
+    Ok(updates::look(&app, asked).await?)
+}
+
+#[tauri::command]
+fn set_update_channel(app: tauri::AppHandle, channel: updates::Channel) -> updates::Standing {
+    updates::follow(&app, channel)
+}
+
+#[tauri::command]
+fn set_daily_look(app: tauri::AppHandle, daily: bool) -> updates::Standing {
+    updates::look_daily(&app, daily)
+}
+
+/// What the newer scheda brings.
+#[tauri::command]
+async fn update_offer(app: tauri::AppHandle) -> Result<updates::Offer, CommandError> {
+    Ok(updates::offer(&app).await?)
+}
+
+/// Brings the newer scheda down. The window goes on; putting it in this one's
+/// place is `install_update`, when the window has put its text away.
+#[tauri::command]
+async fn bring_update(app: tauri::AppHandle) -> Result<(), CommandError> {
+    Ok(updates::bring(&app).await?)
+}
+
+/// Puts the scheda brought down in this one's place and starts it.
+#[tauri::command]
+async fn install_update(app: tauri::AppHandle) -> Result<(), CommandError> {
+    Ok(updates::install(&app).await?)
+}
+
 #[tauri::command]
 fn release_waiter(path: String) -> Result<(), CommandError> {
     wait::release(Path::new(&path)).map_err(|error| CommandError {
@@ -1623,6 +1679,9 @@ pub fn run() {
         // The dialog only ever returns a path; reading and writing it stays in
         // the core, so the webview still never touches the disk.
         .plugin(tauri_plugin_dialog::init())
+        // Asks nobody anything by itself: the window does, after the text is
+        // up (`updates`).
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Preloaded(Mutex::new(preloaded)))
         .manage(handover::Mailbox::<Handed>::default())
         .manage(watch::Watch::default())
@@ -1631,6 +1690,7 @@ pub fn run() {
         .manage(Searches::default())
         .manage(quicknote::Held::default())
         .manage(session::Kept::new())
+        .manage(updates::Held::default())
         .setup(move |app| {
             open_main_window(app.handle(), bare)?;
             // The folder the launch named waits with the second launches'
@@ -1714,7 +1774,14 @@ pub fn run() {
             choose_quick_note_file,
             append_quick_note,
             remember_recent,
-            forget_recent
+            forget_recent,
+            update_standing,
+            look_for_update,
+            set_update_channel,
+            set_daily_look,
+            update_offer,
+            bring_update,
+            install_update
         ])
         .run(tauri::generate_context!())
         .expect("scheda failed to start");

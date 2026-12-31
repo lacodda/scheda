@@ -12,6 +12,7 @@ no Save button to forget.
 | Appearance | Theme, text size, the width of the reading column |
 | Writing | Autosave, bracket closing, spell check |
 | Quick note | The file quick notes go to, and the system-wide key — see [Quick note](/scheda/reference/quick-note/) |
+| Updates | The version you have, what is out, the channel, and whether to look once a day — see [Update, or go back a version](/scheda/guides/update-or-go-back/) |
 | Keyboard | Every command and its keys, to change — see [Commands and keys](/scheda/reference/commands/) |
 | Recent files | How many are remembered, and a button that clears the list |
 

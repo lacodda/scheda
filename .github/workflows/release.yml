@@ -172,3 +172,48 @@ jobs:
               data,
               headers: { 'content-type': 'application/zip', 'content-length': data.length },
             })
+
+  # What an installed scheda reads to learn that a newer one is out, and holds
+  # the bundles to (ADR 0025). After every bundle, because it names them all, and
+  # in a job of its own, because the key is used in this one and in no other: the
+  # jobs above run what every dependency brings, and none of that needs to be
+  # near it.
+  feed:
+    name: latest.json
+    needs: [draft, bundle]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          check-latest: true
+          cache: pnpm
+      # The signer is Tauri's own command line, and nothing else is run here.
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Fetch the bundles from the draft
+        run: |
+          mkdir bundles
+          gh release download "$GITHUB_REF_NAME" --dir bundles --pattern 'scheda_*'
+          ls -l bundles
+      # Until scheda is built with a key there is nothing to sign for: the feed
+      # goes out unsigned, and an installed scheda leads to the install command.
+      - name: Sign the bundles
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$(jq -r .plugins.updater.pubkey src-tauri/tauri.conf.json)" ]; then
+            echo "::notice::scheda has no key to check a signature with yet: nothing is signed"
+            exit 0
+          fi
+          for bundle in bundles/scheda_*; do
+            pnpm tauri signer sign --app-version "${GITHUB_REF_NAME#v}" "$bundle"
+          done
+      - name: Write latest.json and put it on the page
+        run: |
+          node tools/latest-json.mjs "${GITHUB_REF_NAME#v}" bundles
+          gh release upload "$GITHUB_REF_NAME" bundles/latest.json

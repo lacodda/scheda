@@ -18,7 +18,8 @@ save.
 | chars | The document length in characters, not bytes. |
 | `LF` / `CRLF` / `mixed` | The line endings the file was read with, and the ones it will be saved with. `mixed` means the file uses both, and each line keeps its own. |
 | `UTF-8` / `UTF-8 BOM` | Whether the file starts with a byte-order mark. It will be saved the same way. |
+| `↑ 0.23.0` | A newer scheda is out. Click it to see what it brings — see [Update, or go back a version](/scheda/guides/update-or-go-back/). |
 
-The last two fields are the ones worth glancing at before saving a file that
+The line endings and the encoding are the ones worth glancing at before saving a file that
 came from somewhere else: they are scheda telling you exactly what it is about
 to write. See [Byte for byte](/scheda/concepts/byte-for-byte/).

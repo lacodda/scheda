@@ -68,6 +68,8 @@ import { lowerSplashAfter } from './splash'
 import { TagsPanel } from './tags'
 import { SearchPanel } from './search'
 import { SettingsScreen } from './settings'
+import { UpdateDialog, UpdateMark } from './update'
+import { updates } from './updates'
 import { settings as settingsStore } from './settings-store'
 import { applyKeys, ORDER, showKeys, useCommand } from './commands'
 import { useCommandList, type ListedCommand } from './ui/commands'
@@ -148,7 +150,7 @@ function useClosing(editor: EditorHandle) {
   return { close, closeMany }
 }
 
-function StatusBar({ editor }: { editor: EditorHandle }) {
+function StatusBar({ editor, onUpdate }: { editor: EditorHandle; onUpdate: () => void }) {
   useEditor(editor)
   const autosave = useSyncExternalStore(settingsStore.subscribe, () => settingsStore.current()?.autosave ?? false)
 
@@ -195,6 +197,7 @@ function StatusBar({ editor }: { editor: EditorHandle }) {
       <span>{characters} chars</span>
       <span>{LINE_ENDING_LABEL[tab.shape.line_ending]}</span>
       <span>{tab.shape.bom ? 'UTF-8 BOM' : 'UTF-8'}</span>
+      <UpdateMark onOpen={onUpdate} />
     </footer>
   )
 }
@@ -211,7 +214,7 @@ function reportExport(error: unknown): void {
 
 /** Which palette is over the text, if any. One at a time: two lists taking the
  *  keyboard at once is one list too many. */
-type Overlay = 'files' | 'commands' | 'blocks' | 'settings' | null
+type Overlay = 'files' | 'commands' | 'blocks' | 'settings' | 'updates' | 'update' | null
 
 /** Puts back what the window had open when it last closed.
  *
@@ -516,6 +519,11 @@ function Shell({ editor, launchedWith }: { editor: EditorHandle; launchedWith: s
     }
   }, [editor, restored])
 
+  useEffect(() => {
+    if (!restored) return
+    return updates.keepLooking()
+  }, [restored])
+
   // The settings, applied wherever they are held: the look, the editor, the
   // keys. Again on every change — the settings screen changes them live, and a
   // setting that waits for a restart is one people assume did not work.
@@ -617,6 +625,11 @@ function Shell({ editor, launchedWith }: { editor: EditorHandle; launchedWith: s
   useCommand(
     'settings.open',
     useCallback(() => setOverlay('settings'), []),
+  )
+  useCommand(
+    'update.check',
+    // The settings, at the place that answers.
+    useCallback(() => setOverlay('updates'), []),
   )
   useCommand(
     'tab.close',
@@ -932,9 +945,22 @@ function Shell({ editor, launchedWith }: { editor: EditorHandle; launchedWith: s
     editor.view.focus()
   }, [editor])
 
+  const openUpdate = useCallback(() => setOverlay('update'), [])
+
+  /** What closing the window does, for a window an update is about to close:
+   *  nobody will be asked about unsaved files then, so they are saved now, and
+   *  the update waits for one that could not be. */
+  const putAway = useCallback(async () => {
+    const left = await editor.saveAll()
+    if (left.length > 0) return left.map(tabLabel)
+    await editor.keepDrafts()
+    await saveSession(editor.snapshot())
+    return []
+  }, [editor])
+
   return (
     <>
-      <StatusBar editor={editor} />
+      <StatusBar editor={editor} onUpdate={openUpdate} />
       <Palette
         documentPath={editor.active().path}
         visible={overlay === 'files'}
@@ -957,7 +983,19 @@ function Shell({ editor, launchedWith }: { editor: EditorHandle; launchedWith: s
           }}
         />
       )}
-      {overlay === 'settings' && <SettingsScreen onClose={closeOverlay} />}
+      {(overlay === 'settings' || overlay === 'updates') && (
+        <SettingsScreen onClose={closeOverlay} onUpdate={openUpdate} checkUpdates={overlay === 'updates'} />
+      )}
+      {overlay === 'update' && (
+        <UpdateDialog
+          unsaved={editor
+            .tabs()
+            .filter((tab) => tab.path !== null && editor.isDirty(tab.id))
+            .map(tabLabel)}
+          putAway={putAway}
+          onClose={closeOverlay}
+        />
+      )}
     </>
   )
 }

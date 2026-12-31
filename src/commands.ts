@@ -79,6 +79,7 @@ export const COMMANDS: readonly CommandSpec[] = [
   { id: 'unfold.all', title: 'Fold: Unfold everything', keys: ['Mod+Alt+]'], scope: 'editor' },
   { id: 'quick.note', title: 'Quick note', keys: [] },
   { id: 'settings.open', title: 'Settings', keys: ['Mod+,'] },
+  { id: 'update.check', title: 'Update: Look for a newer version', keys: [] },
   { id: 'theme.system', title: 'Theme: Follow the system', keys: [] },
   { id: 'theme.light', title: 'Theme: Light', keys: [] },
   { id: 'theme.dark', title: 'Theme: Dark', keys: [] },

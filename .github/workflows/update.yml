@@ -1,0 +1,51 @@
+name: Update
+
+# An installed scheda updating itself to a newer one, played through its own
+# window (tools/rehearse-update.mjs). It builds scheda twice, so it runs when
+# something it depends on changed, before a release, and by hand - not on every
+# push.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - src-tauri/src/updates.rs
+      - src-tauri/src/wait.rs
+      - src-tauri/tauri.conf.json
+      - src-tauri/installer-hooks.nsh
+      - src-tauri/Cargo.lock
+      - src/update.tsx
+      - src/updates.ts
+      - tools/latest-json.mjs
+      - tools/rehearse-update.mjs
+      - .github/workflows/update.yml
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    name: windows
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          check-latest: true
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: pnpm install --frozen-lockfile
+      - name: Update an installed scheda
+        run: node tools/rehearse-update.mjs
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: update-failed
+          path: update-failed.png
+          if-no-files-found: ignore

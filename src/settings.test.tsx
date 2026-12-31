@@ -17,6 +17,14 @@ const core = vi.hoisted(() => ({
   quickNoteStatus: vi.fn(),
   chooseQuickNoteFile: vi.fn(),
   showQuickNote: vi.fn(),
+  updateStanding: vi.fn(async () => ({
+    version: '1.4.0',
+    channel: 'stable',
+    daily: true,
+    answered: null,
+    newer: null,
+    early: false,
+  })),
 }))
 vi.mock('./core', () => core)
 
@@ -54,7 +62,7 @@ async function open(status: SettingsStatus) {
   core.settingsStatus.mockResolvedValue(status)
   const { SettingsScreen } = await import('./settings')
   await act(async () => {
-    root.render(<SettingsScreen onClose={() => {}} />)
+    root.render(<SettingsScreen onClose={() => {}} onUpdate={() => {}} />)
   })
 }
 
@@ -62,12 +70,12 @@ describe('the settings file', () => {
   it('is named at the foot of the screen', async () => {
     await open({ path: '/config/scheda/settings.json', newer: null })
     expect(host.querySelector('.settings-file')?.textContent).toBe('Kept in /config/scheda/settings.json')
-    expect(host.querySelector('[role="status"]')).toBeNull()
+    expect(host.querySelector('.settings-note--notice')).toBeNull()
   })
 
   it('says when a newer scheda wrote it, and that changes are not saved', async () => {
     await open({ path: '/config/scheda/settings.json', newer: 2 })
-    const notice = host.querySelector('[role="status"]')?.textContent ?? ''
+    const notice = host.querySelector('.settings-note--notice[role="status"]')?.textContent ?? ''
     expect(notice).toContain('newer version of scheda (format 2)')
     expect(notice).toContain('not saved')
   })

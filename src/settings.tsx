@@ -24,13 +24,24 @@ import { match } from './fuzzy'
 import { isShortcut, showSystemKey, systemKeyOf } from './system-key'
 import { formatStroke, normalizeKeys, strokeOf, typesInField } from './ui/shortcut'
 import { settings as store } from './settings-store'
+import { UpdatesSection } from './update'
 
 function useSettings(): Settings | null {
   useSyncExternalStore(store.subscribe, store.revision)
   return store.current()
 }
 
-export function SettingsScreen({ onClose }: { onClose: () => void }) {
+export function SettingsScreen({
+  onClose,
+  onUpdate,
+  checkUpdates = false,
+}: {
+  onClose: () => void
+  /** What a newer version brings was asked for. */
+  onUpdate: () => void
+  /** Opened to ask whether there is one. */
+  checkUpdates?: boolean
+}) {
   const current = useSettings()
   const panel = useRef<HTMLDivElement>(null)
   const [file, setFile] = useState<SettingsStatus | null>(null)
@@ -80,6 +91,7 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
             <Appearance current={current} />
             <Writing current={current} />
             <QuickNote current={current} />
+            <UpdatesSection asked={checkUpdates} onOpen={onUpdate} />
             <Keyboard />
             <Recent current={current} />
             {file && (

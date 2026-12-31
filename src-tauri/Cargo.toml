@@ -64,6 +64,16 @@ regex = "1"
 # RegisterHotKey on Windows, a different API on each of the other two. The
 # plugin is that whole job on all three and is Tauri's own.
 tauri-plugin-global-shortcut = "2"
+# Installing a newer scheda over this one: the installer brought down, held to
+# its signature and run, on all three systems. Without the archives it can also
+# unpack - ours are an installer and an AppImage.
+tauri-plugin-updater = { version = "2.14", default-features = false, features = ["rustls-tls", "system-proxy"] }
+# Asks which release is the newest. The updater's own client, and its TLS: rustls
+# comes without a provider there and has to be given one.
+reqwest = { version = "0.13", default-features = false }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+# Which version is later, with early builds among them.
+semver = "1"
 
 # A note's history in git (ADR 0023): read in process, so nothing is started and
 # no `git` has to be installed. The line's own engine, and the whole job.

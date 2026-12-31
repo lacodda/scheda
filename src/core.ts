@@ -744,6 +744,85 @@ export interface SearchFound {
   truncated: boolean
 }
 
+/** Which releases this machine is offered. */
+export type Channel = 'stable' | 'alpha'
+
+/** What is known of a newer scheda. */
+export interface UpdateStanding {
+  /** This one. */
+  version: string
+  channel: Channel
+  /** Whether it looks by itself, once a day. */
+  daily: boolean
+  /** When the releases last answered, in seconds since 1970. */
+  answered: number | null
+  /** The version that is out, when it is newer than this one. */
+  newer: string | null
+  /** This is an early build of the next major version. */
+  early: boolean
+}
+
+/** One version of the changelog. */
+export interface UpdateSection {
+  version: string
+  released: string | null
+  notes: string
+}
+
+export interface UpdateOffer {
+  version: string
+  /** Every version on the way there, the newest first. */
+  sections: UpdateSection[]
+  /** The page of the release. */
+  page: string
+  /** The command that updates a copy that does not replace itself; null for
+   *  one that does. */
+  byHand: string | null
+}
+
+export interface UpdateProgress {
+  done: number
+  whole: number | null
+}
+
+/** What is known, without asking anybody. */
+export function updateStanding(): Promise<UpdateStanding> {
+  return invoke<UpdateStanding>('update_standing')
+}
+
+/** Looks for a newer scheda. Not `asked`, it is the daily look: it happens
+ *  when a day has passed, and says nothing of a failure. */
+export function lookForUpdate(asked: boolean): Promise<UpdateStanding> {
+  return invoke<UpdateStanding>('look_for_update', { asked })
+}
+
+export function setUpdateChannel(channel: Channel): Promise<UpdateStanding> {
+  return invoke<UpdateStanding>('set_update_channel', { channel })
+}
+
+export function setDailyLook(daily: boolean): Promise<UpdateStanding> {
+  return invoke<UpdateStanding>('set_daily_look', { daily })
+}
+
+export function updateOffer(): Promise<UpdateOffer> {
+  return invoke<UpdateOffer>('update_offer')
+}
+
+/** Brings the newer scheda down and holds it to its signature. */
+export function bringUpdate(): Promise<void> {
+  return invoke<void>('bring_update')
+}
+
+/** Puts it in this one's place and starts it. Answers only when it failed:
+ *  otherwise there is no window left to answer to. */
+export function installUpdate(): Promise<void> {
+  return invoke<void>('install_update')
+}
+
+export function onUpdateProgress(handler: (progress: UpdateProgress) => void): Promise<UnlistenFn> {
+  return listen<UpdateProgress>('scheda://update-progress', (event) => handler(event.payload))
+}
+
 /** Searches the text of every note in the vault the window is looking at.
  *
  *  Null when a newer search overtook this one: the core stops the old one, and
