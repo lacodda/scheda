@@ -14,7 +14,7 @@
 // nowhere else.
 
 import { execFileSync, spawn } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
@@ -92,21 +92,32 @@ const signature = sign(newer, NEWER, key)
 
 /** The release on offer: its version, and the signature of the newer setup. */
 let offered = { version: NEWER, signature: strangersSignature }
+/** An early build beside it, on the alpha channel. */
+const EARLY = '1.0.0-alpha.2'
 const asked = []
+
+function feedOf(version, signature, place) {
+  const file = basename(newer)
+  return JSON.stringify(
+    latest({
+      version,
+      changelog: `# Changelog\n\n## [${version}] - 2027-01-14\n\n### Features\n- What is new\n\n## [${OLDER}]\n- What was\n`,
+      signatures: { [file]: signature },
+      place,
+      files: { 'windows-x86_64': file },
+    }),
+  )
+}
 
 const server = http.createServer((request, response) => {
   asked.push(request.url)
   const place = `http://127.0.0.1:${server.address().port}/releases`
   if (request.url === '/releases/latest/download/latest.json') {
-    const file = basename(newer)
-    const feed = latest({
-      version: offered.version,
-      changelog: `# Changelog\n\n## [${offered.version}] - 2027-01-14\n\n### Features\n- What is new\n\n## [${OLDER}]\n- What was\n`,
-      signatures: { [file]: offered.signature },
-      place,
-      files: { 'windows-x86_64': file },
-    })
-    response.end(JSON.stringify(feed))
+    response.end(feedOf(offered.version, offered.signature, place))
+  } else if (request.url === '/releases/latest/download/channels.json') {
+    response.end(JSON.stringify({ format: 1, channels: { alpha: { version: EARLY } } }))
+  } else if (request.url === `/releases/download/v${EARLY}/latest.json`) {
+    response.end(feedOf(EARLY, signature, place))
   } else if (request.url.endsWith(basename(newer))) {
     const bytes = readFileSync(newer)
     response.writeHead(200, { 'content-length': bytes.length })
@@ -210,8 +221,17 @@ try {
   await until('it refuses', async () => (await text('.update-dialog [role="alert"]')).includes('not signed by scheda'))
   await page.keyboard.press('Escape')
 
-  step('It is offered the newer one')
+  step('It looks at the alpha channel, and comes back')
+  await page.keyboard.press('Control+,')
+  await page.getByRole('radio', { name: 'Alpha' }).click()
+  await page.getByRole('button', { name: 'Move to alpha' }).click()
+  await until('the early build is offered', async () => (await text('.update-state')).includes(EARLY))
   offered = { version: NEWER, signature }
+  await page.getByRole('radio', { name: 'Stable' }).click()
+  await until('the finished one is offered again', async () => (await text('.update-state')).includes(` ${NEWER} `))
+  await page.keyboard.press('Escape')
+
+  step('It is offered the newer one')
   await offer(NEWER)
   await page.getByRole('button', { name: 'Save, update and restart' }).click()
   must((await Promise.race([firstEnded, sleep(60_000).then(() => 'still open')])) === 0, 'the older one closed')
@@ -231,6 +251,25 @@ try {
 
   must(!commandLines(['scheda.exe']).includes('note.md'), 'it was not started with what the older one was started with')
   must(readdirSync(join(process.env.APPDATA, 'scheda', 'waiting')).length === 0, 'nobody is left waiting')
+
+  step('A copy unpacked apart does not replace the installed one')
+  await browser.close().catch(() => {})
+  execFileSync('taskkill', ['/F', '/IM', 'scheda.exe'], { stdio: 'ignore' })
+  const apart = join(work, 'apart')
+  mkdirSync(apart)
+  copyFileSync(program, join(apart, 'scheda.exe'))
+  offered = { version: '0.0.3', signature }
+  spawn(join(apart, 'scheda.exe'), [note], { env: { ...env, SCHEDA_HOME: join(work, 'home') }, stdio: 'ignore' })
+  await connect()
+  await until('it hears of the next one', async () => (await text('.status-update')) === '↑ 0.0.3')
+  await page.locator('.status-update').click()
+  const command = await text('.update-command code')
+  must(command.startsWith('irm https://'), 'it shows the command')
+  must((await page.getByRole('button', { name: /restart/ }).count()) === 0, 'and no button to replace itself')
+  await page.getByRole('button', { name: 'Copy' }).click()
+  await page.getByRole('button', { name: 'Copied' }).waitFor()
+  const clipboard = execFileSync('powershell', ['-NoProfile', '-Command', 'Get-Clipboard']).toString().trim()
+  must(clipboard === command, 'the command is on the clipboard')
   step('Done')
 } catch (error) {
   console.error(error)

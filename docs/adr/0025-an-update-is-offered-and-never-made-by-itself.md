@@ -76,8 +76,9 @@ settings travel with a roaming profile.
   updater's own choice, and the question is asked through the same.
 - The rehearsal in `update.yml` builds two schedas with a key made for the
   occasion and updates one to the other through the window. It is the only check
-  of the installer's half, and it runs on Windows; macOS and Linux are held by
-  the updater's own tests and by a hand.
+  of the installer's half, and it runs on Windows. On macOS and Linux the bundle
+  is put in place by the updater, which has tests of its own, and the restart
+  after it is ours and has never been rehearsed there.
 - Every release has to carry `latest.json`: one without it is a release nobody
   hears of. The page's list in `release.toml` names it, so the release engine
   refuses to call such a release finished.
