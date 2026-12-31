@@ -379,7 +379,7 @@ async fn newest(
         let list = read(&client, &format!("{place}/latest/download/{CHANNELS}")).await?;
         if let Some(version) = list.as_deref().and_then(offered_to_alpha) {
             let feed = read(&client, &format!("{place}/download/v{version}/{FEED}")).await?;
-            if let Some(release) = feed.as_deref().and_then(Release::read).filter(&comes) {
+            if let Some(release) = feed.as_deref().and_then(Release::read).filter(comes) {
                 return Ok(Some(release));
             }
         }
