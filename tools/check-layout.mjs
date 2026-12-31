@@ -125,6 +125,30 @@ const launchWithAFile = (text) => {
         }
       }
       if (command === 'settings_status') return { path: '/config/scheda/settings.json', newer: null }
+      // A newer scheda is out, so the mark, the settings' section and the dialog
+      // all have something to say.
+      if (command === 'update_standing') {
+        return {
+          version: '1.4.0',
+          channel: 'stable',
+          daily: true,
+          answered: 1790000000,
+          newer: '1.5.0',
+          early: false,
+        }
+      }
+      if (command === 'update_offer') {
+        return {
+          version: '1.5.0',
+          page: 'https://example.com/releases/tag/v1.5.0',
+          byHand: 'install scheda | and run it, all in one line that is as long as the real one is',
+          sections: Array.from({ length: 12 }, (_, at) => ({
+            version: `1.${5 - at / 100}.0`,
+            released: '2027-01-14',
+            notes: '### Features\n- One thing, with `code` in it and [a link](https://example.com)\n- Another',
+          })),
+        }
+      }
       if (command === 'load_session') {
         return { tabs: [], active: null, beside: null, focused: 0, folder: null, roots: [] }
       }
@@ -910,8 +934,42 @@ await page.keyboard.press('Control+,')
 await page.waitForTimeout(400)
 check((await page.locator('.settings').count()) === 1, 'Ctrl+, did not open the settings')
 await auditScene('the settings')
+
+// The two windows over them. An `Enter` on its way somewhere else must press
+// nothing in either, and `Escape` takes one away and leaves the settings.
+await page.getByRole('radio', { name: 'Alpha' }).click()
+check(
+  await page.evaluate(() => document.activeElement?.getAttribute('role') === 'dialog'),
+  'the question about the alpha does not hold the keyboard',
+)
+await auditScene('the question about the alpha')
+await page.keyboard.press('Escape')
+await page.waitForTimeout(100)
+check((await page.locator('.update-dialog').count()) === 0, 'Escape did not close the question about the alpha')
+check((await page.locator('.settings').count()) === 1, 'Escape closed the settings under the question too')
+
+await page.locator('.settings').getByRole('button', { name: 'What is new in 1.5.0' }).click()
+await page.locator('.update-notes h3').first().waitFor()
+const update = await page.evaluate(() => {
+  const dialog = document.querySelector('.update-dialog')
+  const notes = document.querySelector('.update-notes')
+  const box = dialog.getBoundingClientRect()
+  return {
+    inside: box.top >= 0 && box.bottom <= window.innerHeight,
+    scrolls: notes.scrollHeight > notes.clientHeight,
+    sideways: dialog.scrollWidth - dialog.clientWidth,
+    buttons: [...dialog.querySelectorAll('.update-actions button')].every(
+      (button) => button.getBoundingClientRect().bottom <= box.bottom,
+    ),
+  }
+})
+check(update.inside && update.buttons, `the update does not fit the window: ${JSON.stringify(update)}`)
+check(update.scrolls, 'a year of notes does not scroll inside the update')
+check(update.sideways === 0, `the update scrolls sideways by ${update.sideways}px`)
+await auditScene('the update')
 await page.keyboard.press('Escape')
 await page.waitForTimeout(200)
+check((await page.locator('.status-update').textContent()) === '↑ 1.5.0', 'the status line does not name the update')
 
 await page.keyboard.press('Control+Shift+p')
 await page.waitForTimeout(300)

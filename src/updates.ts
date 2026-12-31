@@ -74,9 +74,10 @@ export const updates = {
     publish({ standing: await setDailyLook(on) })
   },
 
-  /** Looks once a day for as long as the window is open. Gives back the way to
-   *  stop. */
+  /** Says what is known already, and looks once a day for as long as the window
+   *  is open. Gives back the way to stop. */
   keepLooking(): () => void {
+    void updates.load().catch(() => {})
     const look = () => {
       void lookForUpdate(false)
         .then((standing) => publish({ standing }))

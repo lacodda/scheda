@@ -13,9 +13,12 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
 it('looks a while after the window is up, and every hour as long as it is open', async () => {
+  core.updateStanding.mockResolvedValue({ newer: '1.4.9' })
   core.lookForUpdate.mockResolvedValue({ newer: '1.5.0' })
   const stop = updates.keepLooking()
   await vi.advanceTimersByTimeAsync(10_000)
+  // What yesterday's look heard is said at once: nobody has to be asked.
+  expect(updates.current().standing?.newer).toBe('1.4.9')
   expect(core.lookForUpdate).not.toHaveBeenCalled()
   await vi.advanceTimersByTimeAsync(10_000)
   // Not asked: whether a day has passed is the core's to say.
