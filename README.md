@@ -63,7 +63,7 @@ That takes one question a day to github.com, which the settings can turn off.
 
 ## Status
 
-v0.22.0. Everything above works on Windows, where every release is run live
+v0.23.0. Everything above works on Windows, where every release is run live
 before it ships; the macOS and Linux builds come out of the same CI. What scheda
 keeps is in frozen, numbered formats, and each release is checked against a
 5000-note vault, byte for byte. [CHANGELOG](https://github.com/lacodda/scheda/blob/main/CHANGELOG.md).

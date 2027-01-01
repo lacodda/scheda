@@ -8,6 +8,14 @@ last release, which follow [Conventional Commits](https://www.conventionalcommit
 $ git cliff --unreleased --tag vX.Y.Z --prepend CHANGELOG.md
 ```
 
+## [0.23.0] - 2027-01-01
+
+### Bug Fixes
+- Take zbus 5.19.3 for RUSTSEC-2026-0752
+
+### Features
+- Give markdown files an icon of their own
+
 ## [0.22.0] - 2026-12-31
 
 ### Bug Fixes
