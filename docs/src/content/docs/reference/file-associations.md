@@ -35,6 +35,10 @@ administrator and changes nothing for other accounts on the machine:
 | `Software\lacodda\scheda\Capabilities` | What **Default apps** shows |
 | `Software\RegisteredApplications` | The announcement that makes the two above visible |
 
+The icon is inside `scheda.exe`, beside the program's own, so there is no file
+to lose. Windows draws it for the files that open in scheda; while another editor
+is the default, they have that editor's.
+
 `.txt` is deliberately left alone. scheda opens plain text perfectly well, but
 claiming the type would take it from something you almost certainly chose on
 purpose.

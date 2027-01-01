@@ -15,6 +15,7 @@
 //! NSIS template's own `APP_ASSOCIATE` macro does, and why scheda registers its
 //! types from here instead of through `fileAssociations`.
 
+use crate::document_icon::DOCUMENT_ICON;
 use std::path::Path;
 use windows_registry::CURRENT_USER;
 use windows_result::Error as RegistryError;
@@ -77,7 +78,9 @@ pub fn register(exe: &Path) -> Result<(), AssociationError> {
     CURRENT_USER
         .create(format!(r"Software\Classes\{PROGID}\DefaultIcon"))
         .map_err(wrap("creating the icon key"))?
-        .set_string("", format!("\"{exe}\",0"))
+        // The document's own, by its number: a minus is how the shell tells a
+        // resource's number from a place in the list, and place 0 is scheda's.
+        .set_string("", format!("\"{exe}\",-{DOCUMENT_ICON}"))
         .map_err(wrap("the document icon"))?;
     CURRENT_USER
         .create(format!(r"Software\Classes\{PROGID}\shell\open\command"))

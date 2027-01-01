@@ -21,6 +21,9 @@ and set it for `.md` and any of `.markdown`, `.mdown` and `.mkd` you use.
 Either way sticks: Windows records the choice itself and keeps it across
 updates of scheda.
 
+From then on a markdown file looks like one in Explorer, on the desktop and in
+the *Open* box of every program: a page icon of its own instead of scheda's.
+
 ## On Linux
 
 The install script adds scheda to the applications menu and to **Open with**

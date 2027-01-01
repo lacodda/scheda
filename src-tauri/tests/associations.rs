@@ -81,6 +81,17 @@ fn registration_offers_the_type_without_seizing_it() {
         "scheda did not appear in the handler list for .md"
     );
 
+    // A markdown file looks like one, rather than like the program.
+    assert_eq!(
+        CURRENT_USER
+            .open(format!(r"Software\Classes\{OUR_PROGID}\DefaultIcon"))
+            .and_then(|key| key.get_string(""))
+            .as_deref()
+            .ok(),
+        Some(r#""C:\nonexistent\scheda.exe",-33001"#),
+        "a markdown file is drawn with something else"
+    );
+
     // And so is everyone else's.
     assert!(
         neighbour_is_present(),

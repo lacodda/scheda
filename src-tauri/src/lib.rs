@@ -5,6 +5,8 @@
 pub mod associations;
 pub mod attachments;
 pub mod document;
+#[cfg(windows)]
+mod document_icon;
 pub mod export;
 pub mod files;
 pub mod frontmatter;
